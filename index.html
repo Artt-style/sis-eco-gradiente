@@ -38,6 +38,13 @@ th,td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:right}
 th{color:var(--mut);font-weight:600}
 .err{color:var(--bad);font-weight:600}
 .note{color:var(--mut);font-size:.85rem}
+button[data-ex]{transition:background .15s,border-color .15s}
+button[data-ex].on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,var(--bg));font-weight:600;box-shadow:0 0 0 2px var(--ac)}
+button[data-ex].on::before{content:"✓ "}
+.enun{margin-top:12px;background:var(--bg);border:1px solid var(--bd);border-left:3px solid var(--ac);border-radius:8px;padding:8px 12px}
+.enun summary{cursor:pointer;font-weight:600;font-size:.95rem}
+.enun p{margin:8px 0 0}
+.enun .ans{color:var(--ok);font-size:.9rem}
 </style>
 </head>
 <body>
@@ -60,6 +67,7 @@ th{color:var(--mut);font-weight:600}
 <button data-ex="30">Ej. 30 (mensual)</button>
 <button data-ex="31">Ej. 31 (Balderrama)</button>
 </div>
+<details class="enun" id="enun" hidden><summary id="enun-t"></summary><p id="enun-p"></p><p class="ans" id="enun-r"></p></details>
 <p class="note">Se supone que el primer G aparece en el periodo 2. Acepta coma o punto decimal.</p>
 </div>
 
@@ -144,9 +152,28 @@ function solve(){
   o.innerHTML=h;
   renderTex();
 }
-$('go').onclick=solve;
-document.querySelectorAll('[data-ex]').forEach(function(b){b.onclick=function(){var e=EX[b.dataset.ex];$('base').value=e[0];$('g').value=e[1];$('i').value=e[2];$('n').value=e[3];$('t').value=e[4];solve()}});
-['base','g','i','n'].forEach(function(id){$(id).addEventListener('keydown',function(e){if(e.key==='Enter')solve()})});
+var ENUN={
+19:{t:'Enunciado · Ejercicio 19 (mantenimiento de un camión)',p:'Los costos de mantenimiento de un camión son de $1 000 el primer año y aumentan $250 cada año durante 5 años. Si la cuenta paga 12 % anual, ¿cuánto hay que depositar ahora para cubrir todos esos costos?',r:'Respuesta del libro: P = $5 204,03 (A’ = $443,65; A_T = $1 443,65).'},
+30:{t:'Enunciado · Ejercicio 30 (anualidad equivalente mensual)',p:'Con una tasa de 1/2 % mensual, un flujo mensual va de 300 a 600 así: 300, 350, 400, 450, 500, 550 y 600 (meses 0 a 6). Halla la anualidad mensual equivalente.',r:'Respuesta del libro: A’ = $124,27 y A_T = $424,27 (base 300, G = 50, n = 6).'},
+31:{t:'Enunciado · Ejercicio 31 (depósitos del Sr. Balderrama)',p:'El Sr. Balderrama deposita $100 el mes 1, $140 el mes 2 y así sucesivamente, con aumentos de $40, hasta el depósito 12. Con una tasa de 5 % mensual, ¿cuál es el valor presente de esos depósitos?',r:'Respuesta del libro: P = $2 631,29.'}
+};
+var cur=null;
+function sync(){
+  var v=[num($('base').value),num($('g').value),num($('i').value),parseInt($('n').value,10),parseInt($('t').value,10)],hit=null;
+  Object.keys(EX).forEach(function(k){if(EX[k].every(function(x,j){return x===v[j]}))hit=k});
+  document.querySelectorAll('[data-ex]').forEach(function(b){var on=b.dataset.ex===hit;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
+  var d=$('enun');
+  if(!hit){d.hidden=true;cur=null;return}
+  if(hit!==cur){$('enun-t').textContent=ENUN[hit].t;$('enun-p').textContent=ENUN[hit].p;$('enun-r').textContent=ENUN[hit].r;d.open=true;cur=hit}
+  d.hidden=false;
+}
+function run(){solve();sync()}
+['base','g','i','n'].forEach(function(id){$(id).addEventListener('input',sync)});
+$('t').addEventListener('change',sync);
+sync();
+$('go').onclick=run;
+document.querySelectorAll('[data-ex]').forEach(function(b){b.onclick=function(){var e=EX[b.dataset.ex];$('base').value=e[0];$('g').value=e[1];$('i').value=e[2];$('n').value=e[3];$('t').value=e[4];run()}});
+['base','g','i','n'].forEach(function(id){$(id).addEventListener('keydown',function(e){if(e.key==='Enter')run()})});
 solve();
 </script>
 </body>
