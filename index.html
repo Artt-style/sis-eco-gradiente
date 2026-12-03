@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Series Variables G.A. – Método del ingeniero</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1c1b19;--mut:#6b675f;--card:#f2efe8;--bd:#d9d4c7;--ac:#0f5c8c;--acfg:#fff;--ok:#1d6b45;--bad:#a63a2a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--fg:#ecebe6;--mut:#a09d94;--card:#222226;--bd:#37373d;--ac:#6cb6e6;--acfg:#10202b;--ok:#6fd0a0;--bad:#f09080}}
+:root[data-theme="dark"]{--bg:#17171a;--fg:#ecebe6;--mut:#a09d94;--card:#222226;--bd:#37373d;--ac:#6cb6e6;--acfg:#10202b;--ok:#6fd0a0;--bad:#f09080}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.45rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 18px;font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:.85rem;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);padding:8px 12px}
+button.main{background:var(--ac);color:var(--acfg);border-color:var(--ac);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.res div{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px}
+.res small{display:block;color:var(--mut)}
+.res b{font-size:1.2rem;color:var(--ok)}
+.step{border-left:3px solid var(--ac);padding:2px 0 2px 12px;margin:0 0 14px}
+.step h3{margin:0 0 4px;font-size:.95rem}
+.f{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin:4px 0;overflow-x:auto;white-space:pre}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:right}
+th{color:var(--mut);font-weight:600}
+.err{color:var(--bad);font-weight:600}
+.note{color:var(--mut);font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Series variables: gradiente aritmético</h1>
+<p class="sub">Método del ingeniero: separar la serie en <b>base</b> + <b>gradiente</b>, convertir el gradiente a una anualidad A’ y luego llevar todo a P o F.</p>
+
+<div class="card">
+<h2>Datos</h2>
+<div class="grid">
+<div><label for="base">Base (primer pago)</label><input id="base" inputmode="decimal" value="1000"></div>
+<div><label for="g">Gradiente G</label><input id="g" inputmode="decimal" value="250"></div>
+<div><label for="i">Tasa i (% por periodo)</label><input id="i" inputmode="decimal" value="12"></div>
+<div><label for="n">Periodos n</label><input id="n" inputmode="numeric" value="5"></div>
+<div><label for="t">Tipo de gradiente</label><select id="t"><option value="1">Creciente (+G)</option><option value="-1">Decreciente (−G)</option></select></div>
+</div>
+<div class="row">
+<button class="main" id="go">Resolver</button>
+<button data-ex="19">Ej. 19 (camión)</button>
+<button data-ex="30">Ej. 30 (mensual)</button>
+<button data-ex="31">Ej. 31 (Balderrama)</button>
+</div>
+<p class="note">Se supone que el primer G aparece en el periodo 2. Acepta coma o punto decimal.</p>
+</div>
+
+<div id="out"></div>
+</main>
+<script>
+var $=function(id){return document.getElementById(id)};
+function num(v){return parseFloat(String(v).replace(/\s/g,'').replace(',','.'))}
+function fmt(x,d){var s=Math.abs(x).toFixed(d),p=s.split('.'),a=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0');return (x<0?'−':'')+a+(p[1]?','+p[1]:'')}
+var EX={19:[1000,250,12,5,1],30:[300,50,0.5,6,1],31:[100,40,5,12,1]};
+function solve(){
+  var B=num($('base').value),G=num($('g').value),ip=num($('i').value),n=parseInt($('n').value,10),s=parseInt($('t').value,10);
+  var o=$('out');
+  if([B,G,ip].some(isNaN)||isNaN(n)||n<1||ip<0){o.innerHTML='<div class="card err">Revisa los datos: n debe ser un entero ≥ 1 y la tasa no puede ser negativa.</div>';return}
+  var i=ip/100,q=Math.pow(1+i,n),pm=s>0?'+':'−';
+  var AG,PA,FA,PG;
+  if(i===0){AG=(n-1)/2;PA=n;FA=n;PG=n*(n-1)/2}
+  else{AG=1/i-n/(q-1);PA=(1-1/q)/i;FA=(q-1)/i;PG=(q-i*n-1)/(i*i*q)}
+  var Ap=G*AG,AT=B+s*Ap,P=AT*PA,F=AT*FA,Pd=B*PA+s*G*PG;
+  var h='';
+  h+='<div class="card"><h2>Resultados</h2><div class="res">'
+   +'<div><small>A’ (gradiente → anualidad)</small><b>'+fmt(Ap,2)+'</b></div>'
+   +'<div><small>A<sub>T</sub> (anualidad total)</small><b>'+fmt(AT,2)+'</b></div>'
+   +'<div><small>P (valor presente)</small><b>'+fmt(P,2)+'</b></div>'
+   +'<div><small>F (valor futuro)</small><b>'+fmt(F,2)+'</b></div></div></div>';
+  h+='<div class="card"><h2>Solución paso a paso</h2>';
+  h+='<div class="step"><h3>1. Identificar base y gradiente</h3><div class="f">Base = '+fmt(B,2)+'   G = '+fmt(G,2)+' ('+(s>0?'creciente':'decreciente')+')   i = '+fmt(ip,4).replace(/,?0+$/,'')+' %   n = '+n+'</div></div>';
+  h+='<div class="step"><h3>2. Anualidad equivalente del gradiente</h3><div class="f">A’ = G · (A/G, i%, n) = G · [ 1/i − n / ((1+i)^n − 1) ]\nA’ = '+fmt(G,2)+' · [ 1/'+i+' − '+n+' / ('+fmt(q,5)+' − 1) ]\nA’ = '+fmt(G,2)+' · ('+fmt(AG,5)+') = '+fmt(Ap,2)+'</div></div>';
+  h+='<div class="step"><h3>3. Anualidad total</h3><div class="f">A_T = Base '+pm+' A’ = '+fmt(B,2)+' '+pm+' '+fmt(Ap,2)+' = '+fmt(AT,2)+'</div></div>';
+  h+='<div class="step"><h3>4. Valor presente</h3><div class="f">P = A_T · (P/A, i%, n) = A_T · [ (1 − (1+i)^−n) / i ]\nP = '+fmt(AT,2)+' · ('+fmt(PA,5)+') = '+fmt(P,2)+'</div></div>';
+  h+='<div class="step"><h3>5. Valor futuro</h3><div class="f">F = A_T · (F/A, i%, n) = A_T · [ ((1+i)^n − 1) / i ]\nF = '+fmt(AT,2)+' · ('+fmt(FA,5)+') = '+fmt(F,2)+'</div></div>';
+  h+='<div class="step"><h3>Comprobación (fórmula directa con P/G)</h3><div class="f">P = Base·(P/A) '+pm+' G·(P/G)\nP = '+fmt(B,2)+' · ('+fmt(PA,5)+') '+pm+' '+fmt(G,2)+' · ('+fmt(PG,5)+') = '+fmt(Pd,2)+'</div>';
+  h+=Math.abs(Pd-P)<0.01?'<p class="note">Ambos métodos coinciden.</p>':'<p class="err">Los métodos no coinciden; revisa los datos.</p>';
+  h+='</div></div>';
+  var rows='',lim=Math.min(n,60);
+  for(var k=1;k<=lim;k++){var pg=B+s*(k-1)*G;rows+='<tr><td>'+k+'</td><td>'+fmt(pg,2)+'</td><td>'+fmt(pg/Math.pow(1+i,k),2)+'</td></tr>'}
+  h+='<div class="card"><h2>Flujo de pagos</h2><div class="wrap"><table><tr><th>Periodo</th><th>Pago</th><th>Valor presente</th></tr>'+rows+'</table></div>'+(n>60?'<p class="note">Se muestran los primeros 60 periodos.</p>':'')+'</div>';
+  o.innerHTML=h;
+}
+$('go').onclick=solve;
+document.querySelectorAll('[data-ex]').forEach(function(b){b.onclick=function(){var e=EX[b.dataset.ex];$('base').value=e[0];$('g').value=e[1];$('i').value=e[2];$('n').value=e[3];$('t').value=e[4];solve()}});
+['base','g','i','n'].forEach(function(id){$(id).addEventListener('keydown',function(e){if(e.key==='Enter')solve()})});
+solve();
+</script>
+</body>
+</html>
